@@ -1,4 +1,3 @@
-import warnings
 from collections import defaultdict
 import sys
 
