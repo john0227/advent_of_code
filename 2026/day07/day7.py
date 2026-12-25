@@ -1,3 +1,6 @@
+# pip install z3-solver
+from z3 import *
+
 from typing import TypedDict
 import sys
 
@@ -52,6 +55,33 @@ def parse_input(input: list[str]) -> dict[str, list[Coordinate]]:
 
         upsert(locations, loc, coord)
     return locations
+
+
+def create_solver(input: list[str]):
+    s = Solver()
+
+    for line in input:
+        loc, description = line.split(maxsplit=1)
+        loc_r, loc_c = Reals(f"{loc}_r {loc}_c")
+
+        if description.startswith("is at"):
+            r, c = map(int, description[len("is at "):].split(","))
+            s.add(loc_r == r)
+            s.add(loc_c == c)
+        elif description.startswith("is between"):
+            loc1, loc2 = description[len("is between "):].split(" and ")
+            loc1_r, loc1_c = Reals(f"{loc1}_r {loc1}_c")
+            loc2_r, loc2_c = Reals(f"{loc2}_r {loc2}_c")
+            s.add(2 * loc_r == loc1_r + loc2_r)
+            s.add(2 * loc_c == loc1_c + loc2_c)
+        else:  # description := "is dr,dc from LOC"
+            toks = description.split()
+            dr, dc = map(int, toks[1].split(","))
+            loc1_r, loc1_c = Reals(f"{toks[-1]}_r {toks[-1]}_c")
+            s.add(loc_r == loc1_r + dr)
+            s.add(loc_c == loc1_c + dc)
+
+    return s
 
 
 def find_coord(
@@ -148,3 +178,12 @@ if find_coord("SHOVEL", locations, set()):
     print(locations["SHOVEL"][0]["coord"])
 else:
     print("Could not find coordinate for SHOVEL!!")
+
+# part 2
+s = create_solver(input)
+target_r, target_c = Reals("X_r X_c")
+if s.check() == sat:
+    m = s.model()
+    print(m[target_r], m[target_c], sep=",")
+else:
+    print("unsat")
